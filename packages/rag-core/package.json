@@ -16,6 +16,8 @@
     "typescript": "^7.0.2"
   },
   "dependencies": {
+    "@groundwork/shared": "workspace:*",
+    "@qdrant/js-client-rest": "^1.19.0",
     "ollama": "^0.6.3"
   }
 }
