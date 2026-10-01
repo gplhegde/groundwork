@@ -3,9 +3,14 @@ interface FetchResult {
   status: number;
 }
 
+interface FetchOptions {
+  retries?: number;
+  timeoutMs?: number;
+}
+
 export async function fetchPage(
   url: string,
-  { retries = 2, timeoutMs = 10_000 }
+  { retries = 2, timeoutMs = 10_000 }: FetchOptions = {}
 ): Promise<FetchResult> {
   let lastError: unknown;
   for (let attempt = 0; attempt < retries; attempt++) {

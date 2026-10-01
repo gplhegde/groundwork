@@ -1,29 +1,64 @@
-import { IndexJobPayloadSchema } from "@groundwork/shared";
+import {
+  IndexJobPayloadSchema,
+  ScrapeWebsiteJobSchema,
+} from "@groundwork/shared";
 import { Worker } from "bullmq";
+import { logger } from "./lib/logger";
+import { indexPage } from "./processors/indexPage";
+import { scrapeWebsite } from "./processors/scrapeWebsite";
+import { indexQueue, scrapeQueue } from "./queues";
 
 const connection = {
   url: process.env.REDIS_URL || "redis://localhost:6379",
 };
-const queueName = "indexing";
 
-const worker = new Worker(
-  queueName,
+const scrapeWorker = new Worker(
+  scrapeQueue.name,
   async (job) => {
-    const payload = IndexJobPayloadSchema.parse(job.data);
-    console.log(`Processing job ${job.id} with data:`, payload);
-    // Simulate some work
-    await new Promise((resolve) => setTimeout(resolve, 1000));
-    return { result: `Processed job ${job.id}` };
+    console.log(`Received job ${job.name}`);
+    const payload = ScrapeWebsiteJobSchema.parse(job.data);
+    await scrapeWebsite(payload);
   },
-  { connection },
+  {
+    connection,
+    concurrency: 2,
+  }
 );
 
-worker.on("completed", (job, returnvalue) => {
-  console.log(`Job ${job.id} completed with result:`, returnvalue);
-});
+const indexWorker = new Worker(
+  indexQueue.name,
+  async (job) => {
+    const payload = IndexJobPayloadSchema.parse(job.data);
+    await indexPage(payload);
+  },
+  {
+    connection,
+    concurrency: 5,
+  }
+);
 
-worker.on("failed", (job, err) => {
-  console.error(`Job ${job?.id} failed with error:`, err);
-});
+for (const [name, worker] of [
+  ["scrape-website", scrapeWorker],
+  ["index-page", indexWorker],
+] as const) {
+  worker.on("completed", (job) =>
+    logger.info({ jobId: job.id }, `${name} completed`)
+  );
+  worker.on("failed", (job, err) =>
+    logger.error({ jobId: job?.id, err }, `${name} failed`)
+  );
+}
 
-console.log(`Worker is listening to queue: ${queueName}`);
+console.log(
+  `Worker is listening to queues: ${[scrapeQueue.name, indexQueue.name].join(", ")}`
+);
+
+async function shutdown() {
+  logger.info("Shutting down the workers...");
+  await Promise.all([scrapeWorker.close(), indexWorker.close()]);
+  process.exit(0);
+}
+
+// gracefull shutdown of workers - allowing them to finish in-flight tasks.
+process.on("SIGINT", shutdown);
+process.on("SIGTERM", shutdown);

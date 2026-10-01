@@ -59,6 +59,8 @@ services:
       context: .
       dockerfile: apps/worker/Dockerfile.dev
     env_file: .env
+    tty: true
+    stdin_open: true
     environment:
       REDIS_URL: redis://redis:6379
       QDRANT_URL: http://qdrant:6333

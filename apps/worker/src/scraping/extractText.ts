@@ -1,6 +1,6 @@
 import * as cheerio from "cheerio";
 
-interface ExtractedPage {
+export interface ExtractedPage {
   title: string | null;
   text: string;
   links: string[];

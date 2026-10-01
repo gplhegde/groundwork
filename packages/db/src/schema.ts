@@ -26,7 +26,7 @@ export const pages = sqliteTable("pages", {
     .notNull()
     .default("pending"),
   title: text("title"),
-  raw_text: text("raw_text"),
+  rawText: text("raw_text"),
   scrapedAt: integer("scraped_at", { mode: "timestamp" }),
 });
 
