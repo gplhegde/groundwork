@@ -39,6 +39,7 @@ services:
       REDIS_URL: redis://redis:6379
       QDRANT_URL: http://qdrant:6333
       OLLAMA_BASE_URL: http://host.docker.internal:11434
+      DATABASE_URL: /app/data/groundwork.db
     extra_hosts:
       - "host.docker.internal:host-gateway"   # needed on Linux; Mac/Windows Docker Desktop has this by default
     ports:
@@ -52,6 +53,7 @@ services:
       - ./apps/web:/app/apps/web
       - ./packages:/app/packages
       - web_node_modules:/app/apps/web/node_modules
+      - db_data:/app/data
     command: bun run dev
   
   worker:
@@ -65,6 +67,7 @@ services:
       REDIS_URL: redis://redis:6379
       QDRANT_URL: http://qdrant:6333
       OLLAMA_BASE_URL: http://host.docker.internal:11434
+      DATABASE_URL: /app/data/groundwork.db
     extra_hosts:
       - "host.docker.internal:host-gateway"
     depends_on:
@@ -76,6 +79,7 @@ services:
       - ./apps/worker:/app/apps/worker
       - ./packages:/app/packages
       - worker_node_modules:/app/apps/worker/node_modules
+      - db_data:/app/data
     command: bun --watch run src/index.ts
 
 volumes:
@@ -83,3 +87,4 @@ volumes:
   groundwork-qdrant-data:
   web_node_modules:
   worker_node_modules:
+  db_data:
